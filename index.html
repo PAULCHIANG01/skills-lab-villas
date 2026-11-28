@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四棟別墅（可互動）</title>
+<!-- Phase 12 amendment 5 (tools/p12_web.py index). ?v=opus_auto (or ?v=B) opens that villa directly. -->
+<script>
+(function () {
+  var v = new URLSearchParams(location.search).get("v");
+  var map = {"fable_auto": "fable_auto", "opus_auto": "opus_auto", "fable_none": "fable_none", "opus_none": "opus_none", "A": "fable_auto", "B": "opus_auto", "C": "fable_none", "D": "opus_none", "a": "fable_auto", "b": "opus_auto", "c": "fable_none", "d": "opus_none"};
+  if (v && map[v]) location.replace("./villa_" + map[v] + "/" + location.hash);
+})();
+</script>
+<style>
+  :root { --bg: #111317; --card: #1c1f26; --line: #2c313b; --ink: #eceef2; --muted: #9aa1ad; --skill: #2a78d6; --none: #eb6834; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 16px 56px; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  p.lead { color: var(--muted); margin: 0 0 28px; line-height: 1.6; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  a.card { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 20px 18px 18px; border-top: 5px solid var(--c); }
+  a.card:hover, a.card:focus-visible { border-color: var(--c); outline: none; }
+  .letter { font-size: 44px; font-weight: bold; line-height: 1; }
+  .name { font-size: 19px; font-weight: bold; margin: 10px 0 6px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  h2 { font-size: 18px; margin: 34px 0 10px; }
+  table { border-collapse: collapse; font-size: 15px; }
+  td { padding: 4px 12px 4px 0; vertical-align: top; }
+  td:first-child { white-space: nowrap; font-weight: bold; }
+  kbd { display: inline-block; padding: 0 6px; border: 1px solid #555; border-radius: 4px; background: #222; font-family: inherit; }
+  .small { color: var(--muted); font-size: 13px; margin-top: 26px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>四棟別墅（可互動）</h1>
+  <p class="lead">點一棟進去。第一次會下載整棟別墅（見各卡片），之後瀏覽器會快取。請用桌機版 Chrome 或 Edge。</p>
+  <div class="grid">
+    <a class="card" style="--c:var(--skill)" href="./villa_fable_auto/"><div class="letter">A</div><div class="name">Fable 5.2 有 Skill</div><div class="meta">下載約 80 MB</div></a>
+    <a class="card" style="--c:var(--skill)" href="./villa_opus_auto/"><div class="letter">B</div><div class="name">Opus 5.5 有 Skill</div><div class="meta">下載約 80 MB</div></a>
+    <a class="card" style="--c:var(--none)" href="./villa_fable_none/"><div class="letter">C</div><div class="name">Fable 5.2 沒有 Skill</div><div class="meta">下載約 92 MB</div></a>
+    <a class="card" style="--c:var(--none)" href="./villa_opus_none/"><div class="letter">D</div><div class="name">Opus 5.5 沒有 Skill</div><div class="meta">下載約 68 MB</div></a>
+  </div>
+  <h2>操作</h2>
+  <table>
+    <tr><td>點一下畫面</td><td>開始（瀏覽器規定要點一下才能鎖定滑鼠）</td></tr>
+    <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>、滑鼠、<kbd>Shift</kbd></td><td>移動、轉頭、跑</td></tr>
+    <tr><td><kbd>E</kbd></td><td>開門、拉桿、開寶箱；靠近相機按 E 拿起，滑鼠轉動，再按 E 放回</td></tr>
+    <tr><td><kbd>M</kbd></td><td>回到這一頁</td></tr>
+    <tr><td><kbd>F</kbd></td><td>全螢幕</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>放開滑鼠（遊戲暫停，再點一下畫面繼續）</td></tr>
+  </table>
+  <p class="small">每棟別墅的場景、機關、天空、燈光和畫質規則都和 .exe 版相同（Phase 12 修正 4、5、6）；網頁版只有貼圖上限、操作鍵（M、F、點一下開始）和標籤的畫法不同，詳見 AMENDMENT5。</p>
+</main>
+</body>
+</html>

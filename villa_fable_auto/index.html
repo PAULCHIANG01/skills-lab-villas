@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>villa_fable_auto_r1</title>
+<!-- unity_web (Phase 12 amendment 5): page for one villa. Click to start (the browser allows pointer lock only after a
+     click); Esc releases the pointer (browser rule) and the game waits; M = back to the entry page; F = full screen.
+     The condition label and the controls line are drawn here (the browser has no system CJK font for Unity's IMGUI). -->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #eee;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; }
+  #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; background: #000; outline: none; }
+  .ov { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.78);
+    z-index: 5; cursor: pointer; text-align: center; }
+  .ov.on { display: flex; }
+  .box { max-width: 760px; padding: 32px 40px; }
+  h1 { font-size: 34px; margin: 0 0 6px; }
+  .sub { font-size: 16px; opacity: .7; margin-bottom: 26px; }
+  table.keys { margin: 0 auto 26px; border-collapse: collapse; font-size: 19px; }
+  table.keys td { padding: 5px 14px; text-align: left; }
+  table.keys td:first-child { text-align: right; font-weight: bold; white-space: nowrap; }
+  kbd { display: inline-block; min-width: 1.4em; padding: 1px 7px; border: 1px solid #888; border-radius: 5px; background: #222; font-family: inherit; }
+  .go { font-size: 24px; font-weight: bold; padding: 12px 30px; border: 2px solid #fff; border-radius: 10px; display: inline-block; }
+  .note { font-size: 14px; opacity: .6; margin-top: 16px; }
+  #bar { width: min(420px, 80vw); height: 10px; background: #333; border-radius: 5px; margin: 18px auto 10px; overflow: hidden; }
+  #bar > div { height: 100%; width: 0; background: #ddd; }
+  #load { cursor: default; background: #000; }   /* shown only while it has class "on" (an id rule with display would override .ov) */
+  #cond { position: fixed; left: 2.5vw; top: 3.5vh; z-index: 3; font-weight: bold; font-size: max(18px, 3.7vh); pointer-events: none; display: none;
+    text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; }
+  #keysline { position: fixed; left: 2.5vw; bottom: 1.2vh; z-index: 3; font-size: max(13px, 1.67vh); color: rgba(255,255,255,.75);
+    text-shadow: 1px 1px rgba(0,0,0,.8); pointer-events: none; display: none; }
+  #err { color: #f88; font-size: 18px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="cond"></div>
+<div id="keysline">WASD 移動　滑鼠 轉頭　Shift 跑　E 互動　M 回到入口　F 全螢幕　Esc 放開滑鼠</div>
+
+<div id="load" class="ov on"><div class="box">
+  <h1 id="ltitle"></h1>
+  <div class="sub">別墅（可互動）載入中…</div>
+  <div id="bar"><div></div></div>
+  <div id="lpct">0%</div>
+  <div id="err"></div>
+</div></div>
+
+<div id="start" class="ov"><div class="box">
+  <h1 id="stitle"></h1>
+  <div class="sub" id="ltime"></div>
+  <table class="keys">
+    <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>移動</td></tr>
+    <tr><td>滑鼠</td><td>轉頭</td></tr>
+    <tr><td><kbd>Shift</kbd></td><td>跑</td></tr>
+    <tr><td><kbd>E</kbd></td><td>開門、拉桿、開寶箱；靠近相機按 E 拿起，滑鼠轉動，再按 E 放回</td></tr>
+    <tr><td><kbd>M</kbd></td><td>回到入口（選擇別墅）</td></tr>
+    <tr><td><kbd>F</kbd></td><td>全螢幕</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>放開滑鼠（遊戲暫停，再點一下畫面繼續）</td></tr>
+  </table>
+  <div class="go">點一下畫面開始</div>
+</div></div>
+
+<div id="pause" class="ov"><div class="box">
+  <h1>已暫停</h1>
+  <div class="go">點一下畫面繼續</div>
+  <div class="note"><kbd>M</kbd> 回到入口　<kbd>F</kbd> 全螢幕</div>
+</div></div>
+
+<script>
+(function () {
+  var t0 = performance.now();
+  var q = new URLSearchParams(location.search);
+  var AUTO = q.has("p11auto"), TEST = q.has("p11test");
+  var LAB = { villa_fable_auto: ["A", "Fable 5.2 有 Skill", "#2a78d6"], villa_opus_auto: ["B", "Opus 5.5 有 Skill", "#2a78d6"],
+              villa_fable_none: ["C", "Fable 5.2 沒有 Skill", "#eb6834"], villa_opus_none: ["D", "Opus 5.5 沒有 Skill", "#eb6834"] };
+  var id = "villa_fable_auto_r1", L = LAB[id.replace(/_r\d+$/, "")] || ["", id, "#fff"];   // scene id "villa_<v>_r1"
+  var $ = function (x) { return document.getElementById(x); };
+  $("ltitle").textContent = $("stitle").textContent = L[0] + "｜別墅｜" + L[1];
+  $("cond").textContent = L[1]; $("cond").style.color = L[2];
+  document.title = L[0] + "｜別墅｜" + L[1];
+  var canvas = $("unity-canvas"), started = false;
+  var P11 = window.P11 = { dx: 0, dy: 0, seq: 0, goMenu: function () { location.href = "../index.html"; } };
+  function post(kind, text) { if (TEST) fetch("/__p11/" + kind + "?seq=" + (++P11.seq), { method: "POST", body: text }); }
+  document.addEventListener("mousemove", function (e) {
+    if (document.pointerLockElement === canvas) { P11.dx += e.movementX || 0; P11.dy += e.movementY || 0; }
+  });
+  function lock() { canvas.focus(); var r = canvas.requestPointerLock(); if (r && r.catch) r.catch(function () {}); }
+  $("start").addEventListener("click", function () { started = true; $("start").classList.remove("on"); hud(true); lock(); });
+  $("pause").addEventListener("click", function () { $("pause").classList.remove("on"); lock(); });
+  canvas.addEventListener("click", function () { if (started && document.pointerLockElement !== canvas) lock(); });
+  document.addEventListener("pointerlockchange", function () {
+    if (started && !AUTO && document.pointerLockElement !== canvas) $("pause").classList.add("on");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.code === "KeyM" && (started || AUTO)) P11.goMenu();
+    if (e.code === "KeyF" && started) {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().then(function () { if (!$("pause").classList.contains("on")) lock(); }).catch(function () {});
+    }
+  });
+  // test only (?p11test=1): frame rate, page visibility and focus every 5 s, to tell a slow run from a throttled window
+  if (TEST) { var fc = 0, ft = performance.now(); (function tick() { fc++; var n = performance.now();
+    if (n - ft >= 5000) { post("log", "[P11WEB] fps " + (fc * 1000 / (n - ft)).toFixed(1) + " visible=" + document.visibilityState + " focus=" + document.hasFocus() + " size=" + innerWidth + "x" + innerHeight); fc = 0; ft = n; }
+    requestAnimationFrame(tick); })(); }
+  function hud(on) { $("cond").style.display = $("keysline").style.display = on ? "block" : "none"; }
+  var buildUrl = "Build";
+  var config = {
+    dataUrl: buildUrl + "/villa_fable_auto_r1.data.unityweb",
+    frameworkUrl: buildUrl + "/villa_fable_auto_r1.framework.js.unityweb",
+    codeUrl: buildUrl + "/villa_fable_auto_r1.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "blender-skills-lab",
+    productName: "villa_fable_auto_r1",
+    productVersion: "1.0",
+    devicePixelRatio: 1,
+    showBanner: function (msg, type) { if (type === "error") $("err").textContent = msg; post("log", "banner " + type + ": " + msg); }
+  };
+  var s = document.createElement("script");
+  s.src = buildUrl + "/villa_fable_auto_r1.loader.js";
+  s.onload = function () {
+    createUnityInstance(canvas, config, function (p) {
+      $("bar").firstElementChild.style.width = (100 * p) + "%"; $("lpct").textContent = Math.round(100 * p) + "%";
+    }).then(function (inst) {
+      var sec = (performance.now() - t0) / 1000;
+      window.unityInstance = inst;
+      $("load").classList.remove("on");
+      $("ltime").textContent = "載入完成（" + sec.toFixed(1) + " 秒）";
+      post("log", "[P11WEB] loaded " + id + " in " + sec.toFixed(2) + " s");
+      if (AUTO) { started = true; hud(true); } else $("start").classList.add("on");
+    }).catch(function (m) { $("err").textContent = "無法載入：" + m; post("log", "[P11WEB] load error " + m); });
+  };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
